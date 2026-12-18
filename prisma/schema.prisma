@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite" // change to "postgresql" for production
+  url      = env("DATABASE_URL")
+}
+
+enum RecipeStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum DisplayMode {
+  AS_WRITTEN
+  STRUCTURED
+}
+
+model Recipe {
+  id           String       @id @default(cuid())
+  title        String
+  description  String?
+  attribution  String? // e.g. "Grandma Rose, ca. 1962"
+  yield        String? // e.g. "2 loaves", "serves 6"
+  prepMinutes  Int?
+  cookMinutes  Int?
+  status       RecipeStatus @default(DRAFT)
+  displayMode  DisplayMode  @default(AS_WRITTEN)
+  originalText String // verbatim transcription of the source
+  notes        String? // margin notes, tips from the original
+  ingredients  Ingredient[]
+  steps        Step[]
+  sources      SourceFile[]
+  tags         Tag[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Ingredient {
+  id       String  @id @default(cuid())
+  recipe   Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  recipeId String
+  position Int
+  group    String? // "For the crust"
+  quantity String? // kept as text: "1 1/2", "a pinch"
+  unit     String?
+  item     String
+  note     String?
+  inferred Boolean @default(false)
+}
+
+model Step {
+  id       String  @id @default(cuid())
+  recipe   Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  recipeId String
+  position Int
+  group    String?
+  text     String
+  inferred Boolean @default(false)
+  note     String? // why something was inferred
+}
+
+model SourceFile {
+  id        String   @id @default(cuid())
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  recipeId  String
+  page      Int
+  path      String
+  mimeType  String
+  createdAt DateTime @default(now())
+}
+
+model Tag {
+  id      String   @id @default(cuid())
+  name    String   @unique
+  recipes Recipe[]
+}
